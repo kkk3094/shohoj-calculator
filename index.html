@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101827">
+<link rel="manifest" href="manifest.json">
+<title>সহজ ক্যালকুলেটর</title>
+<style>
+*{box-sizing:border-box} body{margin:0;min-height:100vh;background:#0b1220;color:#fff;font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif;display:grid;place-items:center;padding:18px}
+.app{width:min(100%,390px);background:#111c2e;border:1px solid #26364e;border-radius:28px;padding:18px;box-shadow:0 20px 60px #0008}
+.brand{font-size:14px;color:#9fb0c8;margin:2px 4px 14px}.screen{min-height:112px;background:#09111f;border-radius:18px;padding:18px 16px;margin-bottom:16px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+#history{height:25px;color:#8ea0b9;text-align:right;font-size:15px;white-space:nowrap;overflow:hidden}
+#display{font-size:clamp(32px,9vw,46px);text-align:right;white-space:nowrap;overflow-x:auto;font-weight:600}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+button{height:66px;border:0;border-radius:17px;background:#24334a;color:#fff;font-size:24px;font-weight:500;box-shadow:inset 0 -2px #172438;touch-action:manipulation}
+button:active{transform:scale(.96);filter:brightness(1.2)}
+.op{background:#284b70}.util{background:#3a4658}.equal{background:#16a085;grid-row:span 2;height:auto}.zero{grid-column:span 2}
+footer{text-align:center;color:#71839d;font-size:11px;margin-top:15px}
+</style>
+</head>
+<body>
+<main class="app">
+<div class="brand">সহজ ক্যালকুলেটর</div>
+<section class="screen"><div id="history"></div><div id="display">0</div></section>
+<section class="keys">
+<button class="util" data-action="clear">AC</button><button class="util" data-action="sign">±</button><button class="util" data-action="percent">%</button><button class="op" data-value="÷">÷</button>
+<button data-value="7">7</button><button data-value="8">8</button><button data-value="9">9</button><button class="op" data-value="×">×</button>
+<button data-value="4">4</button><button data-value="5">5</button><button data-value="6">6</button><button class="op" data-value="−">−</button>
+<button data-value="1">1</button><button data-value="2">2</button><button data-value="3">3</button><button class="op" data-value="+">+</button>
+<button class="zero" data-value="0">0</button><button data-value=".">.</button><button class="equal" data-action="equals">=</button>
+</section>
+<footer>সাধারণ হিসাবের জন্য</footer>
+</main>
+<script>
+const display=document.getElementById('display'), historyEl=document.getElementById('history');
+let current='0', stored=null, operator=null, fresh=false;
+function show(){display.textContent=current}
+function num(v){if(fresh){current='0';fresh=false} if(v==='.' ){if(!current.includes('.'))current+='.'}else current=current==='0'?v:current+v;show()}
+function calculate(a,b,op){if(op==='+')return a+b;if(op==='−')return a-b;if(op==='×')return a*b;if(op==='÷')return b===0?NaN:a/b}
+function choose(op){if(operator && !fresh) equals(); stored=Number(current);operator=op;historyEl.textContent=current+' '+op;fresh=true}
+function equals(){if(operator===null||stored===null)return;let b=Number(current), result=calculate(stored,b,operator);historyEl.textContent=stored+' '+operator+' '+b+' =';current=Number.isFinite(result)?String(Number(result.toPrecision(12))):'Error';operator=null;stored=null;fresh=true;show()}
+document.querySelector('.keys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.value,a=b.dataset.action;
+if(v!==undefined){if(['+','−','×','÷'].includes(v))choose(v);else num(v);return}
+if(a==='clear'){current='0';stored=null;operator=null;fresh=false;historyEl.textContent='';show()}
+if(a==='equals')equals();
+if(a==='sign'&&current!=='0'){current=String(-Number(current));show()}
+if(a==='percent'){current=String(Number(current)/100);show()}
+});
+document.addEventListener('keydown',e=>{if(/[0-9.]/.test(e.key))num(e.key);else if(e.key==='+')choose('+');else if(e.key==='-')choose('−');else if(e.key==='*')choose('×');else if(e.key==='/'){e.preventDefault();choose('÷')}else if(e.key==='Enter'||e.key==='=')equals();else if(e.key==='Escape'){current='0';stored=null;operator=null;historyEl.textContent='';show()}});
+if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
+</script>
+</body></html>
